@@ -1,0 +1,134 @@
+name: lms
+
+services:
+  db:
+    profiles: ["prod", "dev"]
+    image: postgres:17-alpine
+    container_name: lms-db
+    env_file: .env/postgres.env
+    secrets:
+      - db_password
+    volumes:
+      - ./migrations/:/docker-entrypoint-initdb.d/
+      - ./volumes/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - mtc_lms_network
+
+  pgadmin:
+    profiles: ["dev", "maintain"]
+    image: dpage/pgadmin4:8.12
+    container_name: lms-pgadmin
+    env_file: .env/pgadmin.env
+    secrets:
+      - pgadmin_password
+    ports:
+      - "5000:80"
+    volumes:
+      - ./volumes/pgadmin:/var/lib/pgadmin
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+    networks:
+      - mtc_lms_network
+
+  admin-seed:
+    profiles: ["prod"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.admin-seed
+    container_name: lms-admin-seed
+    env_file: .env/admin-seed.env
+    secrets:
+      - admin_password
+      - database_url
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "on-failure"
+    command: >
+      sh -c "sleep 1 && ./seed"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "2"
+    networks:
+      - mtc_lms_network
+
+  rest-api:
+    profiles: ["prod"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.rest-api
+    container_name: lms-rest-api
+    env_file: .env/rest-api.env
+    secrets:
+      - database_url
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./volumes/rest-api-files:/app/files
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "unless-stopped"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - mtc_lms_network
+
+  web-client:
+    profiles: ["prod"]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: lms-web-client
+    env_file: .env/web-client.env
+    ports:
+      - "5001:80"
+    volumes:
+      - ./volumes/rest-api-files:/app/files
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "unless-stopped"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - mtc_lms_network
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
+  admin_password:
+    file: ./secrets/admin_password.txt
+  pgadmin_password:
+    file: ./secrets/pgadmin_password.txt
+  database_url:
+    file: ./secrets/database_url.txt
+
+
+networks:
+  mtc_lms_network:
+    external: true
+    name: mtc_lms_network

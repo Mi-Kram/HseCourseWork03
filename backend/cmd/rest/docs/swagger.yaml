@@ -1,0 +1,772 @@
+definitions:
+  VuzLms_internal_common.DefaultErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  VuzLms_internal_user.User:
+    properties:
+      department:
+        type: string
+      firstname:
+        type: string
+      id:
+        type: string
+      lastname:
+        type: string
+      platoon:
+        type: string
+      username:
+        type: string
+    type: object
+  backend_internal_auth.FirstLastNameLogin:
+    properties:
+      department:
+        type: string
+      firstname:
+        type: string
+      lastname:
+        type: string
+      password:
+        type: string
+      platoon:
+        type: string
+    required:
+    - firstname
+    - lastname
+    - password
+    type: object
+  backend_internal_auth.LoginResponse:
+    properties:
+      roles:
+        items:
+          type: string
+        type: array
+      token:
+        $ref: '#/definitions/backend_internal_auth.TokenPair'
+      user:
+        $ref: '#/definitions/VuzLms_internal_user.User'
+    type: object
+  backend_internal_auth.RefreshTokenRequest:
+    properties:
+      refresh_token:
+        type: string
+    required:
+    - refresh_token
+    type: object
+  backend_internal_auth.RefreshTokenResponse:
+    properties:
+      token:
+        $ref: '#/definitions/backend_internal_auth.TokenPair'
+    type: object
+  backend_internal_auth.RegisterStudent:
+    properties:
+      department:
+        type: string
+      firstname:
+        type: string
+      lastname:
+        type: string
+      password:
+        type: string
+      platoon:
+        type: string
+      repeated_password:
+        type: string
+    required:
+    - firstname
+    - lastname
+    - password
+    - platoon
+    - repeated_password
+    type: object
+  backend_internal_auth.TokenPair:
+    properties:
+      access_token:
+        type: string
+      expires_at:
+        type: string
+      refresh_token:
+        type: string
+    type: object
+  backend_internal_auth.UsernameLogin:
+    properties:
+      password:
+        type: string
+      username:
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  backend_internal_info.MeInfo:
+    properties:
+      roles:
+        items:
+          type: string
+        type: array
+      user:
+        $ref: '#/definitions/VuzLms_internal_user.User'
+    type: object
+  backend_internal_material.CreateSectionRequest:
+    properties:
+      name:
+        type: string
+      parent_id:
+        type: string
+    required:
+    - name
+    type: object
+  backend_internal_material.GetMaterialsResponse:
+    properties:
+      materials:
+        items:
+          $ref: '#/definitions/backend_internal_material.Material'
+        type: array
+      sections:
+        items:
+          $ref: '#/definitions/backend_internal_material.Section'
+        type: array
+    type: object
+  backend_internal_material.Material:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      section_id:
+        type: string
+      size:
+        type: integer
+      title:
+        type: string
+      type:
+        $ref: '#/definitions/backend_internal_material.MaterialType'
+    type: object
+  backend_internal_material.MaterialType:
+    enum:
+    - pdf
+    - video
+    - image
+    - statictest
+    type: string
+    x-enum-varnames:
+    - MaterialTypePdf
+    - MaterialTypeVideo
+    - MaterialTypeImage
+    - MaterialTypeStaticTest
+  backend_internal_material.Section:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      parent_id:
+        type: string
+    type: object
+  backend_internal_statistics.MaterialViewByUserResponse:
+    properties:
+      first_view:
+        type: string
+      last_view:
+        type: string
+      material_id:
+        type: string
+      material_title:
+        type: string
+      viewed_at:
+        type: string
+      views_count:
+        type: integer
+    type: object
+  backend_internal_student.UpdateStudent:
+    properties:
+      department:
+        type: string
+      firstname:
+        type: string
+      lastname:
+        type: string
+      password:
+        type: string
+      platoon:
+        type: string
+      repeated_password:
+        type: string
+      username:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: This is a LMS API.
+  title: LMS API
+  version: "1.0"
+paths:
+  /api/auth/login-first-last-name:
+    post:
+      consumes:
+      - application/json
+      description: Login user by firstname and lastname
+      parameters:
+      - description: Creadentials
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/backend_internal_auth.FirstLastNameLogin'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend_internal_auth.LoginResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      summary: Login user
+      tags:
+      - Auth
+  /api/auth/login-username:
+    post:
+      consumes:
+      - application/json
+      description: Login user by username
+      parameters:
+      - description: Creadentials
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/backend_internal_auth.UsernameLogin'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend_internal_auth.LoginResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      summary: Login user
+      tags:
+      - Auth
+  /api/auth/me:
+    get:
+      description: Get Current User Info
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend_internal_info.MeInfo'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Current User Info
+      tags:
+      - Auth
+  /api/auth/refresh-token:
+    post:
+      consumes:
+      - application/json
+      description: Refresh Token
+      parameters:
+      - description: RefreshTokenRequest
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/backend_internal_auth.RefreshTokenRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend_internal_auth.RefreshTokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      summary: Refresh Token
+      tags:
+      - Auth
+  /api/auth/register-student:
+    post:
+      consumes:
+      - application/json
+      description: Register Student
+      parameters:
+      - description: Creadentials
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/backend_internal_auth.RegisterStudent'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend_internal_auth.LoginResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      summary: Register Student
+      tags:
+      - Auth
+  /api/items:
+    get:
+      description: Get Root Materials
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend_internal_material.GetMaterialsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Root Materials
+      tags:
+      - Materials Items
+  /api/items/{section_id}:
+    get:
+      description: Get Materials
+      parameters:
+      - description: Path to materials
+        in: path
+        name: section_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend_internal_material.GetMaterialsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Materials
+      tags:
+      - Materials Items
+  /api/materials:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Create Material
+      parameters:
+      - description: Title
+        in: formData
+        name: title
+        required: true
+        type: string
+      - description: Description
+        in: formData
+        name: description
+        type: string
+      - description: Type
+        enum:
+        - pdf
+        - video
+        - image
+        - statictest
+        in: formData
+        name: type
+        required: true
+        type: string
+      - description: SectionID
+        in: formData
+        name: section_id
+        required: true
+        type: string
+      - description: File
+        in: formData
+        name: content
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend_internal_material.Material'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create Material
+      tags:
+      - Materials Files
+  /api/materials/{material_id}:
+    delete:
+      description: Delete Material
+      parameters:
+      - description: Path to material
+        in: path
+        name: material_id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete Material
+      tags:
+      - Materials Files
+    get:
+      description: Get Material Info
+      parameters:
+      - description: Path to material
+        in: path
+        name: material_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend_internal_material.Material'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Material Info
+      tags:
+      - Materials Data
+  /api/materials/{material_id}/content:
+    get:
+      description: Get Material Content
+      parameters:
+      - description: Path to material
+        in: path
+        name: material_id
+        required: true
+        type: string
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Material Content
+      tags:
+      - Materials Data
+  /api/sections:
+    post:
+      consumes:
+      - application/json
+      description: Create Section
+      parameters:
+      - description: CreateSectionRequest
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/backend_internal_material.CreateSectionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend_internal_material.Section'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create Section
+      tags:
+      - Materials Sections
+  /api/sections/{section_id}:
+    delete:
+      description: Delete Section
+      parameters:
+      - description: Path to section
+        in: path
+        name: section_id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete Section
+      tags:
+      - Materials Sections
+  /api/sections/{section_id}/path:
+    get:
+      description: Get Section Paths
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/backend_internal_material.Section'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Section Paths
+      tags:
+      - Materials Sections
+  /api/stats/material_views/{user_id}:
+    get:
+      description: Get Material Views By UserID
+      parameters:
+      - description: user_id
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/backend_internal_statistics.MaterialViewByUserResponse'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: Get Material Views
+      tags:
+      - Stats
+  /api/students:
+    get:
+      description: Get Students
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/VuzLms_internal_user.User'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Students
+      tags:
+      - Students
+  /api/students/{student_id}:
+    delete:
+      description: Delete Student
+      parameters:
+      - description: student_id
+        in: path
+        name: student_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete Student
+      tags:
+      - Students
+    get:
+      description: Get Student
+      parameters:
+      - description: student_id
+        in: path
+        name: student_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/VuzLms_internal_user.User'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Student
+      tags:
+      - Students
+    put:
+      description: Update Student
+      parameters:
+      - description: student_id
+        in: path
+        name: student_id
+        required: true
+        type: string
+      - description: UpdateStudent
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/backend_internal_student.UpdateStudent'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/VuzLms_internal_user.User'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/VuzLms_internal_common.DefaultErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update Student
+      tags:
+      - Students
+  /health:
+    get:
+      description: Health
+      responses:
+        "200":
+          description: OK
+      summary: Health
+      tags:
+      - Health
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and JWT token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

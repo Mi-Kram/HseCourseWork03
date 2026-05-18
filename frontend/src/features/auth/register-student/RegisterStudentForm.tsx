@@ -17,7 +17,7 @@ const schema = z
   .object({
     firstname: z.string().trim().min(1, 'Введите имя'),
     lastname: z.string().trim().min(1, 'Введите фамилию'),
-    platoon: z.string().trim().optional(),
+    platoon: z.string().trim().min(1, 'Введите взвод'),
     department: z.string().trim().optional(),
     password: z.string().trim().min(4, 'Минимум 4 символов'),
     repeated_password: z.string().trim()
@@ -61,7 +61,7 @@ export function RegisterStudentForm() {
           const res = await authApi.registerStudent({
             firstname: values.firstname,
             lastname: values.lastname,
-            platoon: toNullable(values.platoon ?? ''),
+            platoon: values.platoon,
             department: toNullable(values.department ?? ''),
             password: values.password,
             repeated_password: values.repeated_password
@@ -93,7 +93,7 @@ export function RegisterStudentForm() {
       </Stack>
 
       <Stack direction="row" spacing={2}>
-        <TextField fullWidth label="Взвод (опционально)" {...register('platoon')} />
+        <TextField fullWidth label="Взвод" {...register('platoon')} />
         <TextField fullWidth label="Отделение (опционально)" {...register('department')} />
       </Stack>
 

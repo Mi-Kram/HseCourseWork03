@@ -16,7 +16,7 @@ import { PasswordField } from '@/shared/ui/PasswordField';
 const schema = z.object({
   firstname: z.string().trim().min(1, 'Введите имя'),
   lastname: z.string().trim().min(1, 'Введите фамилию'),
-  platoon: z.string().trim().optional(),
+  platoon: z.string().trim().min(1, 'Введите взвод'),
   department: z.string().trim().optional(),
   password: z.string().trim().min(1, 'Введите пароль')
 });
@@ -54,7 +54,7 @@ export function LoginNameForm() {
           const res = await authApi.loginName({
             firstname: values.firstname,
             lastname: values.lastname,
-            platoon: toNullable(values.platoon ?? ''),
+            platoon: values.platoon,
             department: toNullable(values.department ?? ''),
             password: values.password
           });
@@ -85,7 +85,7 @@ export function LoginNameForm() {
       </Stack>
 
       <Stack direction="row" spacing={2}>
-        <TextField fullWidth label="Взвод (опционально)" {...register('platoon')} />
+        <TextField fullWidth label="Взвод" {...register('platoon')} />
         <TextField fullWidth label="Отделение (опционально)" {...register('department')} />
       </Stack>
 

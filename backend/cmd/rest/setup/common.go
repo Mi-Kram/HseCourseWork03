@@ -2,6 +2,7 @@ package setup
 
 import (
 	"VuzLms/internal/common"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net"
@@ -100,4 +101,30 @@ func getLocalIP() string {
 	}
 	defer conn.Close()
 	return conn.LocalAddr().(*net.UDPAddr).IP.String()
+}
+
+func readJsonSecretFromEnv[T any](env string, obj *T) error {
+	filePath := os.Getenv(env)
+	if filePath == "" {
+		return fmt.Errorf("%s not set", env)
+	}
+
+	if err := readJsonSecretFromFilePath(filePath, obj); err != nil {
+		return fmt.Errorf("%s: %w", env, err)
+	}
+
+	return nil
+}
+
+func readJsonSecretFromFilePath[T any](filePath string, obj *T) error {
+	data, err := os.ReadFile(filePath)
+	if err != nil {
+		return fmt.Errorf("failed to read file: %w", err)
+	}
+
+	if err = json.Unmarshal(data, obj); err != nil {
+		return fmt.Errorf("failed to unmarshal json: %w", err)
+	}
+
+	return nil
 }

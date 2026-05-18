@@ -7,6 +7,7 @@ if "%1"=="help" goto help
 if "%1"=="build" goto build
 if "%1"=="init-network" goto init-network
 if "%1"=="swaggo" goto swaggo
+if "%1"=="run-seed-admin" goto run-seed-admin
 if "%1"=="run-lms" goto run-lms
 if "%1"=="run-web" goto run-web
 if "%1"=="up" goto up
@@ -19,15 +20,16 @@ goto:eof
 
 :help
 echo Available commands:
-echo   make.bat build        - Save docker images to production
-echo   make.bat init-network - Create mtc_lms_network if not exists
-echo   make.bat swaggo       - Generate swagger documentation
-echo   make.bat run-lms      - Init env variables and runs server app
-echo   make.bat run-web      - Run web app
-echo   make.bat up           - Run Docker Compose Prod
-echo   make.bat up-dev       - Run Docker Compose Dev
-echo   make.bat up-maintain  - Run Docker Compose Maintain
-echo   make.bat clean        - Stop and clean containers
+echo   make.bat build          - Save docker images to production
+echo   make.bat init-network   - Create mtc_lms_network if not exists
+echo   make.bat swaggo         - Generate swagger documentation
+echo   make.bat run-seed-admin - Init env variables and runs seed-admin app
+echo   make.bat run-lms        - Init env variables and runs server app
+echo   make.bat run-web        - Run web app
+echo   make.bat up             - Run Docker Compose Prod
+echo   make.bat up-dev         - Run Docker Compose Dev
+echo   make.bat up-maintain    - Run Docker Compose Maintain
+echo   make.bat clean          - Stop and clean containers
 goto:eof
 
 
@@ -86,22 +88,13 @@ goto:eof
 
 
 
-:setup-env
-set SINGLE_QUOTE="
-
-for /f "eol=# usebackq tokens=1* delims==" %%a in (".env/rest-api.env") do (
-    set "ENV_VALUE=%%b"
-    if "!ENV_VALUE:~0,1!" == "!SINGLE_QUOTE!" set "ENV_VALUE=!ENV_VALUE:~1,-1!"
-    set "%%a=!ENV_VALUE!"
-)
-goto:eof
-
-
-
-
 :up
 call :init-network
-docker compose --profile prod up -d --build
+if "%2"=="build" (
+    docker compose --profile prod up -d --build
+) else (
+    docker compose --profile prod up -d
+)
 goto:eof
 
 
@@ -119,8 +112,22 @@ goto:eof
 
 
 
+:run-seed-admin
+set "DATABASE_URL_FILE=C:/Users/Михаил/Desktop/Курсач/3 курс/project/src/secrets.dev/database_url.txt"
+set "ADMIN_FILE=C:/Users/Михаил/Desktop/Курсач/3 курс/project/src/secrets/admin_credentials.txt"
+pushd backend
+go run ./cmd/seed-admin/main.go ./cmd/seed-admin/seed.go ./cmd/seed-admin/db.go
+popd
+goto:eof
+
+
+
 :run-lms
-call :setup-env
+set "APP_ENVIRONMENT=DEVELOPMENT"
+set "APP_PORT=8080"
+set "DATABASE_URL_FILE=C:/Users/Михаил/Desktop/Курсач/3 курс/project/src/secrets.dev/database_url.txt"
+set "FILE_STORAGE_FILE=C:/Users/Михаил/Desktop/Курсач/3 курс/project/src/secrets.dev/file_storage.txt"
+set "JWT_FILE=C:/Users/Михаил/Desktop/Курсач/3 курс/project/src/secrets/jwt_config.txt"
 pushd backend
 go run ./cmd/rest/main.go
 popd
@@ -145,5 +152,5 @@ goto:eof
 
 :clean
 docker compose --profile "*" stop
-docker network rm mtc_lms_network 2>nul || echo Could not remove network or already removed
+@REM docker network rm mtc_lms_network 2>nul || echo Could not remove network or already removed
 goto:eof

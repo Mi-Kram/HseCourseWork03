@@ -14,11 +14,11 @@ func main() {
 	cfg := readSeedAdminConfig()
 
 	if cfg.Username == "" {
-		fmt.Println("admin username is not set")
+		fmt.Println("admin username not set")
 		return
 	}
 	if cfg.Password == "" {
-		fmt.Println("admin password is not set")
+		fmt.Println("admin password not set")
 		return
 	}
 
@@ -31,12 +31,14 @@ func main() {
 
 	// read password_hash by user with specific username
 	var dbPasswordHash string
-	row := db.QueryRow(`SELECT password_hash FROM users WHERE username = $1`, cfg.Username)
-	err = row.Scan(&dbPasswordHash)
+	var fname, lname *string
+	row := db.QueryRow(`SELECT password_hash, firstname, lastname FROM users WHERE username = $1`, cfg.Username)
+	err = row.Scan(&dbPasswordHash, &fname, &lname)
 
 	if err == nil { // admin already exists
-		if err = bcrypt.CompareHashAndPassword([]byte(dbPasswordHash), []byte(cfg.Password)); err == nil {
-			fmt.Printf("User %s already exists and password is same\n", cfg.Username)
+		if err = bcrypt.CompareHashAndPassword([]byte(dbPasswordHash), []byte(cfg.Password)); err == nil &&
+			equals(cfg.Firstname, fname) && equals(cfg.Lastname, lname) {
+			fmt.Printf("User %s already exists and credentials are same\n", cfg.Username)
 			return
 		}
 	} else if err != sql.ErrNoRows { // if internal error

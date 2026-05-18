@@ -1,6 +1,9 @@
 package material
 
-import "io"
+import (
+	"VuzLms/internal/file"
+	"io"
+)
 
 type MaterialService interface {
 	GetMaterials(sectionID *string) ([]Section, []Material, error)
@@ -10,7 +13,7 @@ type MaterialService interface {
 	GetSectionPath(sectionID string) ([]Section, error)
 
 	CreateSection(section *Section) error
-	CreateMaterial(material *Material, content io.Reader) error
+	CreateMaterial(material *Material, content io.Reader, metadata file.FileMetadata) error
 
 	DeleteSection(sectionID string) error
 	DeleteMaterial(materialID string) error

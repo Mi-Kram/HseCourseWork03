@@ -29,7 +29,7 @@ func connectToDB() (*sql.DB, error) {
 func getDatabaseUrl() (string, error) {
 	var path string
 	if path = os.Getenv("DATABASE_URL_FILE"); path == "" {
-		return "", errors.New("DATABASE_URL_FILE is not set")
+		return "", errors.New("DATABASE_URL_FILE not set")
 	}
 
 	data, err := os.ReadFile(path)

@@ -3,11 +3,13 @@ package material
 import (
 	"VuzLms/internal/common"
 	"VuzLms/internal/context"
+	"VuzLms/internal/file"
 	"VuzLms/internal/middleware"
 	"VuzLms/internal/statistics"
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -205,11 +207,43 @@ func (h MaterialHandler) createMaterial(c *gin.Context) {
 	}
 	defer contentFile.Close()
 
-	if err := h.service.CreateMaterial(material, contentFile); err != nil {
+	metadata := file.FileMetadata{
+		Filename:      contentHeader.Filename,
+		ContentType:   getContentType(contentHeader.Filename, material.Type),
+		ContentLength: contentHeader.Size,
+	}
+
+	if err := h.service.CreateMaterial(material, contentFile, metadata); err != nil {
 		c.Error(err)
 		return
 	}
 	c.JSON(http.StatusOK, material)
+}
+
+func getContentType(filename string, materialType MaterialType) string {
+	filename = strings.ToLower(filename)
+
+	switch materialType {
+	case MaterialTypeImage:
+		if strings.HasSuffix(filename, ".jpg") || strings.HasSuffix(filename, ".jpeg") {
+			return "image/jpeg"
+		}
+		if strings.HasSuffix(filename, "webp") {
+			return "image/webp"
+		}
+		if strings.HasSuffix(filename, "svg") {
+			return "image/svg+xml"
+		}
+		return "image/png"
+	case MaterialTypePdf:
+		return "application/pdf"
+	case MaterialTypeVideo:
+		return "video/mp4"
+	case MaterialTypeStaticTest:
+		return "text/html"
+	}
+
+	return ""
 }
 
 // @Summary Delete Material

@@ -2,7 +2,7 @@ package main
 
 import (
 	"database/sql"
-	"fmt"
+	"encoding/json"
 	"os"
 	"strings"
 
@@ -10,39 +10,34 @@ import (
 )
 
 type seedAdminConfig struct {
-	Username  string
-	Password  string
-	Firstname string
-	Lastname  string
+	Username  string `json:"username"`
+	Password  string `json:"password"`
+	Firstname string `json:"firstname"`
+	Lastname  string `json:"lastname"`
 }
 
 func readSeedAdminConfig() seedAdminConfig {
-	return seedAdminConfig{
-		Username:  trimEnvVar("ADMIN_USERNAME"),
-		Password:  getAdminPassword(),
-		Firstname: trimEnvVar("ADMIN_FIRSTNAME"),
-		Lastname:  trimEnvVar("ADMIN_LASTNAME"),
-	}
-}
+	var res seedAdminConfig
 
-func getAdminPassword() string {
-	// get path to the file with a password
-	if path := os.Getenv("ADMIN_PASSWORD_FILE"); path != "" {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			fmt.Println(err)
-			return ""
-		}
-
-		return strings.TrimSpace(string(data))
+	dataPath := os.Getenv("ADMIN_FILE")
+	if dataPath == "" {
+		return res
 	}
 
-	// get password from the environment variable
-	return trimEnvVar("ADMIN_PASSWORD")
-}
+	data, err := os.ReadFile(dataPath)
+	if err != nil {
+		return res
+	}
 
-func trimEnvVar(env string) string {
-	return strings.TrimSpace(os.Getenv(env))
+	if err = json.Unmarshal([]byte(data), &res); err != nil {
+		return res
+	}
+
+	res.Username = strings.TrimSpace(res.Username)
+	res.Password = strings.TrimSpace(res.Password)
+	res.Firstname = strings.TrimSpace(res.Firstname)
+	res.Lastname = strings.TrimSpace(res.Lastname)
+	return res
 }
 
 func sqlString(s string) any {
@@ -50,6 +45,13 @@ func sqlString(s string) any {
 		return nil
 	}
 	return s
+}
+
+func equals(s string, sPtr *string) bool {
+	if sPtr == nil {
+		return s == ""
+	}
+	return s == *sPtr
 }
 
 func seedAdmin(db *sql.DB, cfg seedAdminConfig) error {

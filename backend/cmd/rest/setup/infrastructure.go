@@ -31,16 +31,24 @@ func setupInfrastructure(app *LmsApp) {
 }
 
 func setupJwtAuthorization() auth.TokenService {
-	accessSecret := os.Getenv("JWT_ACCESS_SECRET")
-	refreshSecret := os.Getenv("JWT_REFRESH_SECRET")
-	accessExpiring := getEnvUint("JWT_ACCESS_EXPIRING")
-	refreshExpiring := getEnvUint("JWT_REFRESH_EXPIRING")
+	var cfg struct {
+		AccessSecret    string `json:"JWT_ACCESS_SECRET"`
+		RefreshSecret   string `json:"JWT_REFRESH_SECRET"`
+		AccessExpiring  int64  `json:"JWT_ACCESS_EXPIRING"`
+		RefreshExpiring int64  `json:"JWT_REFRESH_EXPIRING"`
+	}
+
+	if err := readJsonSecretFromEnv("JWT_FILE", &cfg); err != nil {
+		slog.Error(err.Error())
+		os.Exit(1)
+		return nil
+	}
 
 	return auth.NewJwtTokenService(auth.TokenConfig{
-		AccessTokenSecret:  accessSecret,
-		RefreshTokenSecret: refreshSecret,
-		AccessTokenExpiry:  time.Duration(accessExpiring) * time.Minute,
-		RefreshTokenExpiry: time.Duration(refreshExpiring) * time.Minute,
+		AccessTokenSecret:  cfg.AccessSecret,
+		RefreshTokenSecret: cfg.RefreshSecret,
+		AccessTokenExpiry:  time.Duration(cfg.AccessExpiring) * time.Minute,
+		RefreshTokenExpiry: time.Duration(cfg.RefreshExpiring) * time.Minute,
 	})
 }
 
@@ -83,7 +91,7 @@ func setupDb() *sql.DB {
 func getDatabaseUrl() (string, error) {
 	var path string
 	if path = os.Getenv("DATABASE_URL_FILE"); path == "" {
-		return "", errors.New("DATABASE_URL_FILE is not set")
+		return "", errors.New("DATABASE_URL_FILE not set")
 	}
 
 	data, err := os.ReadFile(path)
@@ -95,9 +103,33 @@ func getDatabaseUrl() (string, error) {
 }
 
 func setupFileService() file.FileService {
-	root := os.Getenv("FILES_ROOT")
-	return file.NewLocalService(
-		root,
-		20*1024*1024*1024, // 20 GB
-	)
+	var cfg struct {
+		Endpoint  string `json:"endpoint"`
+		Region    string `json:"region"`
+		AccessKey string `json:"access_key"`
+		SecretKey string `json:"secret_key"`
+		Bucket    string `json:"bucket"`
+	}
+
+	if err := readJsonSecretFromEnv("FILE_STORAGE_FILE", &cfg); err != nil {
+		slog.Error(err.Error())
+		os.Exit(1)
+		return nil
+	}
+
+	// local storage in file-system
+	//
+	// root := os.Getenv("FILES_ROOT")
+	// return file.NewLocalService(
+	// 	root,
+	// 	20*1024*1024*1024, // 20 GB
+	// )
+
+	service, err := file.NewAwsService(cfg.Endpoint, cfg.Region, cfg.AccessKey, cfg.SecretKey, cfg.Bucket)
+	if err != nil {
+		slog.Error("failed to create Aws client", "error", err.Error())
+		os.Exit(1)
+	}
+
+	return service
 }

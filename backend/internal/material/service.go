@@ -2,6 +2,7 @@ package material
 
 import (
 	"VuzLms/internal/file"
+	"context"
 	"io"
 	"log/slog"
 )
@@ -30,7 +31,7 @@ func (s materialService) GetMaterialContent(materialID string) (io.ReadCloser, e
 	if err := s.checkMaterialExistance(materialID); err != nil {
 		return nil, err
 	}
-	return s.fileService.Get(materialID)
+	return s.fileService.Get(context.Background(), materialID)
 }
 
 func (s materialService) GetSectionPath(sectionID string) ([]Section, error) {
@@ -90,7 +91,7 @@ func (s materialService) CreateSection(section *Section) error {
 	return s.repository.CreateSection(section)
 }
 
-func (s materialService) CreateMaterial(material *Material, content io.Reader) error {
+func (s materialService) CreateMaterial(material *Material, content io.Reader, metadata file.FileMetadata) error {
 	if err := s.checkSectionExistance(material.SectionID); err != nil {
 		return err
 	}
@@ -99,7 +100,7 @@ func (s materialService) CreateMaterial(material *Material, content io.Reader) e
 		return err
 	}
 
-	if err := s.fileService.Put(material.ID, content, material.Size); err != nil {
+	if err := s.fileService.Put(context.Background(), material.ID, content, metadata); err != nil {
 		if err := s.repository.DeleteMaterials(material.ID); err != nil {
 			slog.Error("material was created but file content was not uploaded", "materialID", material.ID)
 			return err
@@ -124,7 +125,7 @@ func (s materialService) DeleteSection(sectionID string) error {
 		return s.repository.DeleteSection(sectionID)
 	}
 
-	removed, errs := s.fileService.Delete(materialsId...)
+	removed, errs := s.fileService.Delete(context.Background(), materialsId...)
 	if len(materialsId) == len(removed) {
 		return s.repository.DeleteSection(sectionID)
 	}
@@ -144,7 +145,7 @@ func (s materialService) DeleteMaterial(materialID string) error {
 		return err
 	}
 
-	_, errs := s.fileService.Delete(materialID)
+	_, errs := s.fileService.Delete(context.Background(), materialID)
 	if len(errs) != 0 {
 		return errs[0]
 	}
